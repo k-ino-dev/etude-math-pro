@@ -8,14 +8,19 @@ window.CorrectionUploadView = {
   selectedFile: null,
   isProcessing: false,
   currentStage: 0,
+  container: null,
 
-  init() {
-    this.render();
+  init(container) {
+    this.container = container || document.getElementById("correction-upload-view") || document.getElementById("main-view");
+    if (this.container) this.container.id = "correction-upload-view";
+    this.render(this.container);
   },
 
-  render() {
-    const container = document.getElementById("correction-upload-view");
-    if (!container) return;
+  render(container) {
+    const target = container || this.container || document.getElementById("correction-upload-view") || document.getElementById("main-view");
+    if (!target) return;
+    this.container = target;
+    target.id = "correction-upload-view";
 
     container.innerHTML = `
       <div class="max-w-4xl mx-auto space-y-8 animate-fade-in pb-12">

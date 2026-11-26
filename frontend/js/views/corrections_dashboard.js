@@ -8,10 +8,13 @@ window.CorrectionsDashboardView = {
   projects: [],
   templates: [],
   isLoading: false,
+  container: null,
 
-  async init() {
+  async init(container) {
+    this.container = container || document.getElementById("corrections-view") || document.getElementById("main-view");
+    if (this.container) this.container.id = "corrections-view";
     await this.fetchData();
-    this.render();
+    this.render(this.container);
   },
 
   async fetchData() {
@@ -31,9 +34,11 @@ window.CorrectionsDashboardView = {
     }
   },
 
-  render() {
-    const container = document.getElementById("corrections-view");
-    if (!container) return;
+  render(container) {
+    const target = container || this.container || document.getElementById("corrections-view") || document.getElementById("main-view");
+    if (!target) return;
+    this.container = target;
+    target.id = "corrections-view";
 
     const totalProjects = this.projects.length;
     let totalQuestions = 0;
@@ -288,8 +293,8 @@ window.CorrectionsDashboardView = {
         subject: "Mathématiques",
         level: template.level,
         chapter: template.chapter,
-        teacher_name: "Prof. Mohamed",
-        school_name: "Académie des Sciences Mathématiques",
+        teacher_name: (window.State && window.State.user && window.State.user.full_name) || "Professeur",
+        school_name: "Étude Math Pro",
         detail_level: template.detail_level,
         language: template.language,
         handwriting_style: "style_a_classique",

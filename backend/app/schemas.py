@@ -1,5 +1,5 @@
 from typing import List, Optional, Dict, Any
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, field_validator, ConfigDict
 import datetime
 
 def normalize_school_level(val: Optional[str]) -> Optional[str]:
@@ -86,8 +86,7 @@ class UserOut(BaseModel):
     admin_id: Optional[int] = None
     is_active: bool = True
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class UserUpdate(BaseModel):
     name: Optional[str] = None
@@ -121,8 +120,7 @@ class StaffOut(BaseModel):
     is_active: bool = True
     created_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Expenses (Dépenses) ---
 class ExpenseBase(BaseModel):
@@ -148,8 +146,7 @@ class ExpenseOut(ExpenseBase):
     id: int
     created_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class CashflowItem(BaseModel):
     id: str
@@ -186,8 +183,7 @@ class AuditLogOut(BaseModel):
     new_value: Optional[str] = None
     created_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # --- Groups ---
@@ -234,8 +230,7 @@ class GroupOut(GroupBase):
     student_count: int = 0
     is_full: bool = False
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Students ---
 class StudentBase(BaseModel):
@@ -291,8 +286,7 @@ class StudentOut(StudentBase):
     total_paid: float = 0.0
     created_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Student Notes ---
 class StudentNoteCreate(BaseModel):
@@ -304,8 +298,7 @@ class StudentNoteOut(BaseModel):
     content: str
     created_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Attendance ---
 class AttendanceRecord(BaseModel):
@@ -328,8 +321,7 @@ class AttendanceOut(BaseModel):
     notes: Optional[str] = None
     created_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Sessions ---
 class SessionBase(BaseModel):
@@ -379,8 +371,7 @@ class SessionOut(SessionBase):
     is_virtual: bool = False
     created_at: Optional[datetime.datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Payments ---
 class PaymentBase(BaseModel):
@@ -421,8 +412,7 @@ class PaymentOut(PaymentBase):
     remaining_due: float = 0.0
     created_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Detailed Profiles ---
 class StudentDetailOut(StudentOut):
@@ -482,8 +472,7 @@ class MonthlyReportOut(BaseModel):
     pdf_filename: Optional[str] = None
     generated_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Math Correction & Handwriting Platform Schemas ---
 class MathStep(BaseModel):
@@ -564,8 +553,7 @@ class CorrectionProjectOut(CorrectionProjectBase):
     created_at: datetime.datetime
     updated_at: Optional[datetime.datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class MathVerificationRequest(BaseModel):
     expression_type: str = "equation" # "equation", "derivative", "integral", "limit", "simplification", "matrix"
@@ -607,8 +595,7 @@ class HandwritingProfileOut(HandwritingProfileBase):
     sample_images: Optional[str] = None
     created_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Notification & WhatsApp Schemas ---
 class NotificationSettingOut(BaseModel):
@@ -623,8 +610,7 @@ class NotificationSettingOut(BaseModel):
     is_enabled: bool
     last_daily_sent_date: Optional[datetime.date] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class NotificationSettingUpdate(BaseModel):
     whatsapp_phone: Optional[str] = None
@@ -647,8 +633,7 @@ class NotificationLogOut(BaseModel):
     provider_response: Optional[str] = None
     sent_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class WhatsAppTestRequest(BaseModel):
     phone: Optional[str] = None

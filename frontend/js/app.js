@@ -66,6 +66,10 @@ const app = {
 
     Sidebar.setActiveRoute(hash);
 
+    if (this.mainContainer) {
+      this.mainContainer.id = 'main-view';
+    }
+
     // Route dispatch
     if (hash === '#login') {
       this.showLogin();
@@ -80,6 +84,24 @@ const app = {
       GroupsView.render(this.mainContainer);
     } else if (hash === '#repartition') {
       RepartitionView.render(this.mainContainer);
+    } else if (hash === '#corrections') {
+      if (window.CorrectionsDashboardView) {
+        CorrectionsDashboardView.init(this.mainContainer);
+      }
+    } else if (hash === '#correction-upload') {
+      if (window.CorrectionUploadView) {
+        CorrectionUploadView.init(this.mainContainer);
+      }
+    } else if (hash.startsWith('#correction-editor')) {
+      let projId = null;
+      if (hash.includes('?id=')) {
+        projId = parseInt(hash.split('?id=')[1]);
+      } else if (hash.includes('/')) {
+        projId = parseInt(hash.split('/')[1]);
+      }
+      if (window.CorrectionEditorView) {
+        CorrectionEditorView.init(projId, this.mainContainer);
+      }
     } else if (hash === '#planning') {
       PlanningView.render(this.mainContainer);
     } else if (hash === '#timetable') {

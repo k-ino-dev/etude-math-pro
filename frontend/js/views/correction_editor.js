@@ -9,14 +9,17 @@ window.CorrectionEditorView = {
   activeExIdx: null,
   activeQIdx: null,
   activeStepIdx: null,
+  container: null,
 
-  async init(projectId) {
+  async init(projectId, container) {
+    this.container = container || document.getElementById("correction-editor-view") || document.getElementById("main-view");
+    if (this.container) this.container.id = "correction-editor-view";
     if (!projectId) {
       window.location.hash = "#corrections";
       return;
     }
     await this.fetchProject(projectId);
-    this.render();
+    this.render(this.container);
   },
 
   async fetchProject(id) {
@@ -29,9 +32,11 @@ window.CorrectionEditorView = {
     }
   },
 
-  render() {
-    const container = document.getElementById("correction-editor-view");
-    if (!container || !this.project) return;
+  render(container) {
+    const target = container || this.container || document.getElementById("correction-editor-view") || document.getElementById("main-view");
+    if (!target || !this.project) return;
+    this.container = target;
+    target.id = "correction-editor-view";
 
     const currentStyle = this.project.handwriting_style || "style_a_classique";
     const currentPaper = this.project.paper_style || "squared_5mm";

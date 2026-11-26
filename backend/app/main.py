@@ -1,5 +1,6 @@
 import os
 import datetime
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, Query, HTTPException, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -65,24 +66,8 @@ try:
 except Exception as e:
     print(f"[MAIN STARTUP DB INIT NOTE]: {e}")
 
-app = FastAPI(
-    title="Étude Math Pro API",
-    description="API commerciale de gestion de cours de mathématiques pour Professeur — MathsProf",
-    version="2.0.0"
-)
-
-# CORS configuration
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# Startup & Shutdown lifecycle
-@app.on_event("startup")
-def on_app_startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     try:
         from .database import engine, safe_migrate
         safe_migrate(engine)
@@ -97,13 +82,27 @@ def on_app_startup():
         threading.Thread(target=start_scheduler, daemon=True, name="SchedulerStarter").start()
     except Exception as e:
         print(f"[STARTUP NOTICE] Scheduler start error: {e}")
-
-@app.on_event("shutdown")
-def on_app_shutdown():
+    yield
     try:
         shutdown_scheduler()
     except Exception as e:
         print(f"[SHUTDOWN NOTICE] Scheduler stop error: {e}")
+
+app = FastAPI(
+    title="Étude Math Pro API",
+    description="API commerciale de gestion de cours de mathématiques pour Professeur — MathsProf",
+    version="2.0.0",
+    lifespan=lifespan
+)
+
+# CORS configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Mount API routers
 app.include_router(auth.router)
