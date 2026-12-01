@@ -54,8 +54,8 @@ if not is_sqlite:
             _conn.execute(text("UPDATE users SET is_active = TRUE WHERE is_active IS NULL;"))
 
             user_id_tables = [
-                "groups", "students", "sessions", "monthly_reports", "notification_settings",
-                "notification_logs", "correction_projects", "handwriting_profiles", "expenses"
+                "groups", "students", "sessions", "recurring_schedules", "monthly_reports",
+                "notification_settings", "notification_logs", "expenses"
             ]
             for _tbl in user_id_tables:
                 try:
@@ -63,6 +63,12 @@ if not is_sqlite:
                     _conn.execute(text(f"UPDATE {_tbl} SET user_id = 1 WHERE user_id IS NULL;"))
                 except Exception:
                     pass
+            try:
+                _conn.execute(text("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS recurring_id INTEGER;"))
+                _conn.execute(text("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS original_date DATE;"))
+                _conn.execute(text("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS is_exception BOOLEAN DEFAULT FALSE;"))
+            except Exception:
+                pass
 
             _conn.commit()
             print("[DATABASE] Safe PostgreSQL column migrations completed successfully upon engine creation.")
@@ -105,8 +111,8 @@ def safe_migrate(engine):
 
                 # Tables requiring user_id
                 user_id_tables = [
-                    "groups", "students", "sessions", "monthly_reports", "notification_settings",
-                    "notification_logs", "correction_projects", "handwriting_profiles", "expenses"
+                    "groups", "students", "sessions", "recurring_schedules", "monthly_reports",
+                    "notification_settings", "notification_logs", "expenses"
                 ]
 
                 for tbl in user_id_tables:
@@ -119,6 +125,18 @@ def safe_migrate(engine):
                             conn.commit()
                     except Exception:
                         pass
+
+                # Non-destructive recurring linkage columns on sessions
+                cur.execute("PRAGMA table_info(sessions)")
+                sess_cols = [r[1] for r in cur.fetchall()]
+                if sess_cols:
+                    if "recurring_id" not in sess_cols:
+                        cur.execute("ALTER TABLE sessions ADD COLUMN recurring_id INTEGER DEFAULT NULL")
+                    if "original_date" not in sess_cols:
+                        cur.execute("ALTER TABLE sessions ADD COLUMN original_date DATE DEFAULT NULL")
+                    if "is_exception" not in sess_cols:
+                        cur.execute("ALTER TABLE sessions ADD COLUMN is_exception BOOLEAN DEFAULT 0")
+                    conn.commit()
 
                 conn.close()
             except Exception as e:
@@ -137,8 +155,8 @@ def safe_migrate(engine):
                 conn.execute(text("UPDATE users SET is_active = TRUE WHERE is_active IS NULL;"))
 
                 user_id_tables = [
-                    "groups", "students", "sessions", "monthly_reports", "notification_settings",
-                    "notification_logs", "correction_projects", "handwriting_profiles", "expenses"
+                    "groups", "students", "sessions", "recurring_schedules", "monthly_reports",
+                    "notification_settings", "notification_logs", "expenses"
                 ]
                 for tbl in user_id_tables:
                     try:
@@ -146,6 +164,12 @@ def safe_migrate(engine):
                         conn.execute(text(f"UPDATE {tbl} SET user_id = 1 WHERE user_id IS NULL;"))
                     except Exception:
                         pass
+                try:
+                    conn.execute(text("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS recurring_id INTEGER;"))
+                    conn.execute(text("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS original_date DATE;"))
+                    conn.execute(text("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS is_exception BOOLEAN DEFAULT FALSE;"))
+                except Exception:
+                    pass
 
                 conn.commit()
         except Exception as e:

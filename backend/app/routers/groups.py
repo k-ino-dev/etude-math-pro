@@ -1,11 +1,13 @@
+import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from ..database import get_db
-from ..models import Group, Student, User
+from ..models import Group, Student, User, RecurringSchedule
 from ..schemas import GroupCreate, GroupUpdate, GroupOut, StudentOut
 from .students import build_student_out
 from .auth import get_current_user, require_admin, get_tenant_admin_id, log_audit
+from .sessions import sync_group_schedule_summary
 
 router = APIRouter(prefix="/api/groups", tags=["groups"])
 
@@ -64,6 +66,25 @@ def create_group(
     db.add(group)
     db.commit()
     db.refresh(group)
+
+    if data.day_of_week is not None and data.start_time and data.end_time and data.start_time < data.end_time:
+        today = datetime.date.today()
+        curr_mon = today - datetime.timedelta(days=today.weekday())
+        start_d = curr_mon + datetime.timedelta(days=data.day_of_week)
+        rule = RecurringSchedule(
+            user_id=tenant_id,
+            group_id=group.id,
+            day_of_week=data.day_of_week,
+            start_time=data.start_time,
+            end_time=data.end_time,
+            location=group.location or "Salle 1",
+            start_date=start_d,
+            is_active=True
+        )
+        db.add(rule)
+        db.commit()
+        sync_group_schedule_summary(group.id, db)
+        db.refresh(group)
 
     log_audit(
         db=db,
@@ -138,6 +159,36 @@ def update_group(
         
     db.commit()
     db.refresh(group)
+
+    if data.day_of_week is not None and data.start_time and data.end_time and data.start_time < data.end_time:
+        existing_rules = db.query(RecurringSchedule).filter(
+            RecurringSchedule.group_id == group.id,
+            RecurringSchedule.is_active == True
+        ).order_by(RecurringSchedule.id.asc()).all()
+        if existing_rules:
+            primary_rule = existing_rules[0]
+            primary_rule.day_of_week = data.day_of_week
+            primary_rule.start_time = data.start_time
+            primary_rule.end_time = data.end_time
+            if data.location is not None:
+                primary_rule.location = data.location
+            db.commit()
+        else:
+            today = datetime.date.today()
+            curr_mon = today - datetime.timedelta(days=today.weekday())
+            db.add(RecurringSchedule(
+                user_id=tenant_id,
+                group_id=group.id,
+                day_of_week=data.day_of_week,
+                start_time=data.start_time,
+                end_time=data.end_time,
+                location=group.location or "Salle 1",
+                start_date=curr_mon + datetime.timedelta(days=data.day_of_week),
+                is_active=True
+            ))
+            db.commit()
+        sync_group_schedule_summary(group.id, db)
+        db.refresh(group)
 
     log_audit(
         db=db,

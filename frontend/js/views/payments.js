@@ -103,10 +103,10 @@ const PaymentsView = {
             <div>
               <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">${isAr ? 'تصفية حسب الشهر' : 'Filtrer par Mois'}</label>
               <select id="pay-filter-month" class="w-full px-3.5 py-2 text-xs sm:text-sm border border-[#ded7ca] rounded-2xl focus:ring-2 focus:ring-[#c5a059]/40 bg-[#faf8f5] font-semibold">
-                <option value="all">${I18n.t('all_months')}</option>
+                <option value="all" selected>${I18n.t('all_months')}</option>
                 <option value="Septembre 2025">Septembre 2025</option>
                 <option value="Octobre 2025">Octobre 2025</option>
-                <option value="Novembre 2025" selected>Novembre 2025</option>
+                <option value="Novembre 2025">Novembre 2025</option>
                 <option value="Décembre 2025">Décembre 2025</option>
                 <option value="Janvier 2026">Janvier 2026</option>
                 <option value="Février 2026">Février 2026</option>

@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from ..database import get_db
-from ..models import Attendance, Session as DBSession, Student, Group, User
+from ..models import Attendance, Session as DBSession, RecurringSchedule, Student, Group, User
 from ..schemas import AttendanceBulkCreate, AttendanceOut
+from sqlalchemy import or_
 from .auth import get_current_user, get_tenant_admin_id, log_audit
 
 router = APIRouter(prefix="/api/attendance", tags=["attendance"])
@@ -88,17 +89,32 @@ def get_or_create_attendance_for_date(
 
     session = db.query(DBSession).filter(
         DBSession.group_id == group_id,
-        DBSession.date == target_date
+        DBSession.date == target_date,
+        DBSession.status != "cancelled"
     ).first()
 
     if not session:
+        # Check if there is an active recurring rule covering this group & weekday
+        rule = db.query(RecurringSchedule).filter(
+            RecurringSchedule.user_id == tenant_id,
+            RecurringSchedule.group_id == group_id,
+            RecurringSchedule.day_of_week == target_date.weekday(),
+            RecurringSchedule.is_active == True,
+            RecurringSchedule.start_date <= target_date,
+            or_(RecurringSchedule.end_date == None, RecurringSchedule.end_date >= target_date)
+        ).first()
+
         session = DBSession(
             user_id=tenant_id,
             group_id=group_id,
+            recurring_id=rule.id if rule else None,
+            original_date=target_date if rule else None,
+            is_exception=False,
             date=target_date,
-            start_time=group.start_time or "17:00",
-            end_time=group.end_time or "18:30",
-            location=group.location or "Salle 1",
+            start_time=(rule.start_time if rule else group.start_time) or "17:00",
+            end_time=(rule.end_time if rule else group.end_time) or "18:30",
+            topic=rule.topic if rule else None,
+            location=(rule.location if rule else group.location) or "Salle 1",
             status="scheduled"
         )
         db.add(session)

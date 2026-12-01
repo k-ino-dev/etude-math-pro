@@ -213,7 +213,7 @@ def test_date_specific_planning():
     assert res_list1[0]["start_time"] == "10:00"
     assert res_list1[0]["end_time"] == "12:00"
 
-    # 4. Verify it does NOT automatically exist next week (2026-10-12)
+    # 4. Verify it does NOT automatically exist next week (2026-10-12) for punctual session
     res_list2 = client.get(f"/api/sessions?group_id={grp_id}&start_date={test_date2}&end_date={test_date2}").json()
     assert len(res_list2) == 0
 
@@ -264,14 +264,6 @@ def test_payments_and_receipt():
     st_detail = client.get(f"/api/students/{st_id}").json()
     assert st_detail["current_month_payment_status"] == "paid"
     assert len(st_detail["payment_history"]) > 0
-
-def test_repartition_smart_balancing():
-    res = client.get("/api/repartition/preview?level=Bac&target_capacity=15")
-    assert res.status_code == 200
-    data = res.json()
-    assert data["total_students"] > 0
-    assert "proposals" in data
-    assert len(data["proposals"]) >= 1
 
 def test_global_search():
     res = client.get("/api/search?q=Bac")

@@ -22,11 +22,6 @@ const GroupsView = {
           </div>
 
           <div class="flex items-center gap-2.5">
-            <a href="#repartition" class="px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5">
-              <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
-              <span>${I18n.t('navRepartition')}</span>
-            </a>
-
             ${State.isAdmin() ? `
             <button onclick="GroupsView.openModal()" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm shadow-brand-600/30 transition-all flex items-center gap-2">
               <i data-lucide="plus" class="w-4 h-4"></i>
@@ -247,38 +242,44 @@ const GroupsView = {
 
           <!-- Recurring Weekly Schedule (Horaire Fixe & Récurrent) -->
           <div class="p-3.5 bg-[#faf8f4] rounded-2xl border border-[#ebd9b5]/80 space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-800 uppercase mb-1.5 flex items-center justify-between">
-                <span>${isAr ? 'يوم الحصة الأسبوعية القار *' : 'Jour du cours fixe (Récurrent) *'}</span>
-                <span class="text-[10px] text-[#a27e38] font-bold">🔁 ${isAr ? 'أسبوعي' : 'Chaque semaine'}</span>
-              </label>
-              <div class="grid grid-cols-7 gap-1" id="grp-weekday-selector">
-                ${weekdays.map(w => {
-                  const isSelected = w.index === initialDayOfWeek;
-                  return `
-                    <button type="button" class="weekday-pill ${isSelected ? 'active' : ''}" data-day="${w.index}" data-name="${w.name}">
-                      <span class="text-[10px] uppercase font-bold">${w.short}</span>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-              <input id="grp-day-of-week" type="hidden" value="${initialDayOfWeek}">
-            </div>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-xs font-bold text-slate-800 uppercase flex items-center gap-2">
+                <input id="grp-enable-schedule" type="checkbox" ${group && group.day_of_week !== null && group.day_of_week !== undefined ? 'checked' : ''} class="w-4 h-4 text-[#c5a059] rounded border-[#ded7ca] focus:ring-[#c5a059]">
+                <span>${isAr ? 'برمجة توقيت أسبوعي قار' : 'Définir un horaire fixe hebdomadaire'}</span>
+              </span>
+              <span class="text-[10px] text-[#a27e38] font-bold">🔁 ${isAr ? 'أسبوعي' : 'Chaque semaine'}</span>
+            </label>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div id="grp-schedule-fields" class="space-y-3 ${group && group.day_of_week !== null && group.day_of_week !== undefined ? '' : 'hidden'}">
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">${isAr ? 'من الساعة' : 'De (Heure début)'}</label>
-                <input id="grp-start-time" type="time" required value="${group && group.start_time ? group.start_time : '10:00'}" class="w-full px-3 py-1.5 text-xs font-bold border border-[#ded7ca] rounded-xl bg-white">
+                <div class="grid grid-cols-7 gap-1" id="grp-weekday-selector">
+                  ${weekdays.map(w => {
+                    const isSelected = w.index === initialDayOfWeek;
+                    return `
+                      <button type="button" class="weekday-pill ${isSelected ? 'active' : ''}" data-day="${w.index}" data-name="${w.name}">
+                        <span class="text-[10px] uppercase font-bold">${w.short}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                <input id="grp-day-of-week" type="hidden" value="${initialDayOfWeek}">
               </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">${isAr ? 'إلى الساعة' : 'À (Heure fin)'}</label>
-                <input id="grp-end-time" type="time" required value="${group && group.end_time ? group.end_time : '12:00'}" class="w-full px-3 py-1.5 text-xs font-bold border border-[#ded7ca] rounded-xl bg-white">
-              </div>
-            </div>
 
-            <div class="p-2 bg-white rounded-xl border border-[#ede5d8] text-[11px] flex items-center justify-between">
-              <span class="text-slate-500 font-medium">${isAr ? 'ملخص التوقيت :' : 'Horaire récurrent :'}</span>
-              <strong class="text-slate-900 font-bold" id="grp-schedule-preview">---</strong>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">${isAr ? 'من الساعة' : 'De (Heure début)'}</label>
+                  <input id="grp-start-time" type="time" value="${group && group.start_time ? group.start_time : '08:00'}" class="w-full px-3 py-1.5 text-xs font-bold border border-[#ded7ca] rounded-xl bg-white">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">${isAr ? 'إلى الساعة' : 'À (Heure fin)'}</label>
+                  <input id="grp-end-time" type="time" value="${group && group.end_time ? group.end_time : '10:00'}" class="w-full px-3 py-1.5 text-xs font-bold border border-[#ded7ca] rounded-xl bg-white">
+                </div>
+              </div>
+
+              <div class="p-2 bg-white rounded-xl border border-[#ede5d8] text-[11px] flex items-center justify-between">
+                <span class="text-slate-500 font-medium">${isAr ? 'ملخص التوقيت :' : 'Horaire récurrent :'}</span>
+                <strong class="text-slate-900 font-bold" id="grp-schedule-preview">---</strong>
+              </div>
             </div>
           </div>
 
@@ -306,17 +307,25 @@ const GroupsView = {
           initialLevel: group ? group.level : 'Bac — Mathématiques'
         });
 
+        const enableScheduleCheck = content.querySelector('#grp-enable-schedule');
+        const scheduleFieldsWrap = content.querySelector('#grp-schedule-fields');
         const dayInput = content.querySelector('#grp-day-of-week');
         const startTimeInput = content.querySelector('#grp-start-time');
         const endTimeInput = content.querySelector('#grp-end-time');
         const previewEl = content.querySelector('#grp-schedule-preview');
         const weekdayButtons = content.querySelectorAll('#grp-weekday-selector .weekday-pill');
 
+        if (enableScheduleCheck && scheduleFieldsWrap) {
+          enableScheduleCheck.addEventListener('change', () => {
+            scheduleFieldsWrap.classList.toggle('hidden', !enableScheduleCheck.checked);
+          });
+        }
+
         function updateSchedulePreview() {
           const dIdx = parseInt(dayInput.value);
-          const dayObj = weekdays.find(w => w.index === dIdx) || weekdays[6];
-          const st = startTimeInput.value || '10:00';
-          const et = endTimeInput.value || '12:00';
+          const dayObj = weekdays.find(w => w.index === dIdx) || weekdays[0];
+          const st = startTimeInput.value || '08:00';
+          const et = endTimeInput.value || '10:00';
           previewEl.innerText = `${dayObj.name} ${st} → ${et}`;
         }
 
@@ -337,20 +346,20 @@ const GroupsView = {
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           const selectedFullLevel = levelBinding ? levelBinding.getSelectedLevel() : 'Bac — Mathématiques';
+          const useSchedule = enableScheduleCheck && enableScheduleCheck.checked;
           const dIdx = parseInt(dayInput.value);
-          const dayObj = weekdays.find(w => w.index === dIdx) || weekdays[6];
+          const dayObj = weekdays.find(w => w.index === dIdx) || weekdays[0];
           const st = startTimeInput.value;
           const et = endTimeInput.value;
-          const scheduleSummary = `${dayObj.name} ${st} - ${et}`;
 
           const payload = {
             name: content.querySelector('#grp-name').value.trim(),
             level: selectedFullLevel,
             capacity: parseInt(content.querySelector('#grp-capacity').value) || 15,
-            day_of_week: dIdx,
-            start_time: st,
-            end_time: et,
-            schedule: scheduleSummary,
+            day_of_week: useSchedule ? dIdx : null,
+            start_time: useSchedule ? st : null,
+            end_time: useSchedule ? et : null,
+            schedule: useSchedule ? `${dayObj.name} ${st} - ${et}` : null,
             location: content.querySelector('#grp-location').value.trim() || 'Salle 1',
             color: content.querySelector('#grp-color').value || '#c5a059'
           };

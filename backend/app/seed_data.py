@@ -1,9 +1,8 @@
 import datetime
 from sqlalchemy.orm import Session
 import json
-from .models import User, Group, Student, Session as DBSession, Attendance, Payment, StudentNote, CorrectionProject, Expense, AuditLog, HandwritingProfile, NotificationLog, NotificationSetting
+from .models import User, Group, Student, Session as DBSession, RecurringSchedule, Attendance, Payment, StudentNote, Expense, AuditLog, NotificationLog, NotificationSetting
 from .routers.auth import get_password_hash
-from .services.correction_ocr import CorrectionOCRService
 
 def init_virgin_database(db: Session):
     """Initialize a virgin database with admin user and default settings (0 students, 0 groups)."""
@@ -37,12 +36,11 @@ def seed_database(db: Session, reset: bool = False):
         db.query(Payment).delete()
         db.query(StudentNote).delete()
         db.query(DBSession).delete()
+        db.query(RecurringSchedule).delete()
         db.query(Student).delete()
         db.query(Group).delete()
-        db.query(CorrectionProject).delete()
         db.query(Expense).delete()
         db.query(AuditLog).delete()
-        db.query(HandwritingProfile).delete()
         db.query(NotificationLog).delete()
         db.query(NotificationSetting).delete()
         db.query(User).delete()
@@ -440,31 +438,6 @@ def seed_database(db: Session, reset: bool = False):
             ))
         pay_count += 1
 
-    # 6. Sample Initial Correction Projects
-    if db.query(CorrectionProject).count() == 0:
-        templates = CorrectionOCRService.get_template_exams()
-        for t in templates[:2]:
-            db.add(CorrectionProject(
-                user_id=teacher.id,
-                title=t["title"],
-                subject="Mathématiques",
-                level=t["level"],
-                chapter=t["chapter"],
-                teacher_name="Prof. Mohamed Ben Salem",
-                school_name="Académie des Sciences Mathématiques",
-                exam_date=datetime.date.today().strftime("%d/%m/%Y"),
-                detail_level=t["detail_level"],
-                language=t["language"],
-                handwriting_style="style_a_classique",
-                paper_style="squared_5mm",
-                color_primary="#1e3a8a",
-                color_correction="#dc2626",
-                color_secondary="#16a34a",
-                color_header="#0f172a",
-                structured_data=json.dumps(t["exercises"], ensure_ascii=False),
-                status="completed"
-            ))
-
     db.commit()
-    print("Database successfully seeded with 30 students, 5 groups, sessions, attendance, payments & corrections!")
+    print("Database successfully seeded with 30 students, 5 groups, sessions, attendance & payments!")
 

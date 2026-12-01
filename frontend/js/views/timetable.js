@@ -1,7 +1,39 @@
-// Timetable View — Emploi du Temps Hebdomadaire Fixe du Professeur
+// Timetable View — Emploi du Temps Hebdomadaire Fixe du Professeur (Étude Math Pro)
 const TimetableView = {
   summaryData: null,
   groups: [],
+  currentDate: new Date(),
+
+  formatLocalDate(d) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  },
+
+  getWeekBounds() {
+    const curr = new Date(this.currentDate);
+    const day = curr.getDay();
+    const diffToMonday = (day === 0 ? -6 : 1) - day;
+    const monday = new Date(curr);
+    monday.setDate(curr.getDate() + diffToMonday);
+    monday.setHours(0, 0, 0, 0);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    return { monday, sunday };
+  },
+
+  navigateWeek(delta) {
+    this.currentDate.setDate(this.currentDate.getDate() + delta * 7);
+    const container = document.getElementById('main-view');
+    if (container) this.render(container);
+  },
+
+  resetToday() {
+    this.currentDate = new Date();
+    const container = document.getElementById('main-view');
+    if (container) this.render(container);
+  },
 
   async render(container) {
     container.innerHTML = `
@@ -14,18 +46,26 @@ const TimetableView = {
     `;
 
     try {
+      const { monday, sunday } = this.getWeekBounds();
+      const startStr = this.formatLocalDate(monday);
+      const endStr = this.formatLocalDate(sunday);
+
       const [summaryRes, groupsRes] = await Promise.all([
-        API.get('/api/sessions/timetable-summary'),
+        API.get(`/api/sessions/timetable-summary?start_date=${startStr}&end_date=${endStr}`),
         API.get('/api/groups')
       ]);
 
       this.summaryData = summaryRes || {
+        week_start: startStr,
+        week_end: endStr,
         total_groups: 0,
         active_scheduled_groups: 0,
+        recurring_rules_count: 0,
         total_weekly_hours: 0,
         total_weekly_minutes: 0,
         schedule_items: [],
-        days_breakdown: []
+        days_breakdown: [],
+        recurring_rules: []
       };
       this.groups = groupsRes || [];
 
@@ -53,8 +93,10 @@ const TimetableView = {
     const data = this.summaryData;
     const items = data.schedule_items || [];
     const breakdown = data.days_breakdown || [];
+    const { monday, sunday } = this.getWeekBounds();
+    const locale = isAr ? 'ar-TN' : 'fr-FR';
+    const weekLabel = `${monday.toLocaleDateString(locale, { day: 'numeric', month: 'short' })} — ${sunday.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
-    // Calculate active days count
     const activeDaysCount = breakdown.filter(d => d.sessions_count > 0).length;
     const avgDailyHours = activeDaysCount > 0 ? (data.total_weekly_hours / activeDaysCount).toFixed(1) : '0.0';
 
@@ -62,38 +104,51 @@ const TimetableView = {
       <div class="space-y-6 max-w-7xl mx-auto printable-timetable">
         
         <!-- Header: Title & Quick Actions -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/90 backdrop-blur-md p-6 rounded-3xl border border-[#ede5d8] shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white/90 backdrop-blur-md p-6 rounded-3xl border border-[#ede5d8] shadow-xs">
           <div>
-            <div class="flex items-center gap-3 mb-1.5">
+            <div class="flex items-center gap-3 mb-1.5 flex-wrap">
               <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#c5a059] to-[#dfc288]"></span>
               <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                 ${isAr ? 'جدول الأوقات الأسبوعي للأستاذ' : 'Emploi du Temps Hebdomadaire'}
               </h1>
               <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-[#f4eee3] text-[#856428] border border-[#e2dacb]">
-                ${isAr ? 'قار ودائم' : 'Horaire Fixe'}
+                🔁 ${isAr ? 'تكرار أسبوعي قار' : 'Récurrence Automatique'}
               </span>
             </div>
             <p class="text-xs text-slate-500 font-medium">
               ${isAr 
-                ? 'الجدول الأسبوعي الشامل والتلقائي لجميع حصص ومجموعات الأستاذ' 
-                : 'Vue d’ensemble scolaire complète des créneaux fixes d’enseignement · Année 2025-2026'}
+                ? `الأسبوع المحدد : ${weekLabel}` 
+                : `Semaine affichée : ${weekLabel} · Les séances récurrentes apparaissent automatiquement chaque semaine`}
             </p>
           </div>
 
-          <div class="flex items-center flex-wrap gap-2.5 no-print">
+          <div class="flex items-center flex-wrap gap-2 no-print">
+            <!-- Week Navigation -->
+            <div class="flex items-center gap-1 bg-[#faf8f4] p-1 rounded-xl border border-[#e2dacb]">
+              <button onclick="TimetableView.navigateWeek(-1)" class="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-white rounded-lg transition-colors" title="Semaine précédente">
+                <i data-lucide="chevron-left" class="w-4 h-4 rtl:rotate-180"></i>
+              </button>
+              <button onclick="TimetableView.resetToday()" class="px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:bg-white rounded-lg transition-colors">
+                ${isAr ? 'هذا الأسبوع' : 'Cette semaine'}
+              </button>
+              <button onclick="TimetableView.navigateWeek(1)" class="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-white rounded-lg transition-colors" title="Semaine suivante">
+                <i data-lucide="chevron-right" class="w-4 h-4 rtl:rotate-180"></i>
+              </button>
+            </div>
+
             <button onclick="TimetableView.printTimetable()" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 bg-[#f8f6f0] hover:bg-[#efe9dd] border border-[#ded5c5] rounded-xl transition-all shadow-xs">
               <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
-              <span>${isAr ? 'طباعة / PDF' : 'Imprimer / PDF'}</span>
+              <span>${isAr ? 'طباعة' : 'Imprimer'}</span>
             </button>
             ${State.isAdmin() ? `
             <button onclick="TimetableView.openSetScheduleModal()" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-r from-[#c5a059] to-[#b89146] hover:brightness-105 rounded-xl transition-all shadow-md shadow-[#c5a059]/20">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>${isAr ? 'برمجة فوج' : 'Affecter un horaire'}</span>
+              <span>${isAr ? 'إضافة توقيت قار' : 'Affecter un horaire'}</span>
             </button>
             ` : ''}
             <a href="#planning" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-[#e2dacb] rounded-xl transition-all shadow-xs">
               <i data-lucide="calendar" class="w-4 h-4 text-[#c5a059]"></i>
-              <span>${isAr ? 'روزنامة الحصص' : 'Planning Calendrier'}</span>
+              <span>${isAr ? 'تخطيط الحصص' : 'Planning'}</span>
             </a>
           </div>
         </div>
@@ -124,7 +179,7 @@ const TimetableView = {
             <div class="text-2xl font-black text-slate-900 tracking-tight">
               ${data.active_scheduled_groups}<span class="text-sm font-bold text-slate-500 ml-1">séances</span>
             </div>
-            <p class="text-[10px] text-slate-500 font-medium mt-1">sur 7 jours ouvrables</p>
+            <p class="text-[10px] text-slate-500 font-medium mt-1">${data.recurring_rules_count || 0} règle(s) récurrente(s)</p>
           </div>
 
           <div class="bg-gradient-to-br from-white to-[#faf7f2] p-5 rounded-3xl border border-[#ede5d8] shadow-xs">
@@ -166,7 +221,7 @@ const TimetableView = {
               </h2>
             </div>
             <span class="text-xs text-slate-500 font-medium hidden sm:inline">
-              ${isAr ? 'الكتل تمتد حسب مدة الحصة' : 'Les séances de 2h apparaissent en un seul bloc continu'}
+              ${isAr ? 'انقر على أي حصة للتعديل أو الحضور' : 'Cliquez sur un créneau pour modifier la série ou cette occurrence'}
             </span>
           </div>
 
@@ -178,7 +233,7 @@ const TimetableView = {
         <!-- Bottom Sections: Summary Table & Day-by-Day Detailed List -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
-          <!-- Left: Weekly Summary Table (Jour | Séances | Heures) -->
+          <!-- Left: Weekly Summary Table -->
           <div class="lg:col-span-5 bg-white p-6 rounded-3xl border border-[#ede5d8] shadow-xs flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between pb-4 mb-4 border-b border-[#ede5d8]">
@@ -195,7 +250,6 @@ const TimetableView = {
                 </span>
               </div>
 
-              <!-- Summary Table -->
               <table class="w-full text-xs">
                 <thead>
                   <tr class="border-b border-slate-100 text-slate-500 text-[11px] uppercase tracking-wider font-bold">
@@ -259,7 +313,7 @@ const TimetableView = {
                 </h3>
               </div>
               <span class="text-xs text-slate-400 font-medium">
-                ${items.length} créneau(x) configuré(s)
+                ${items.length} créneau(x) cette semaine
               </span>
             </div>
 
@@ -288,6 +342,7 @@ const TimetableView = {
                             <div>
                               <span class="text-xs font-bold text-slate-900">${s.group_name}</span>
                               <span class="text-[10px] font-semibold text-slate-500 ml-1.5 px-1.5 py-0.2 rounded bg-slate-100">${s.level || ''}</span>
+                              ${s.is_exception ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 ml-1">⚡ Exception</span>` : (s.is_recurring ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#f4eee3] text-[#856428] ml-1">🔁 Hebdo</span>` : '')}
                             </div>
                           </div>
                           
@@ -301,7 +356,7 @@ const TimetableView = {
                       `).join('')}
                     </div>
                   ` : `
-                    <p class="text-xs text-slate-400 italic">Aucun cours programmé ce jour-là</p>
+                    <p class="text-xs text-slate-400 italic">${isAr ? 'لا توجد حصص مبرمجة في هذا اليوم' : 'Aucun cours programmé ce jour-là'}</p>
                   `}
 
                 </div>
@@ -322,23 +377,12 @@ const TimetableView = {
     const dayNamesFr = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
     const dayNamesAr = ["الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"];
     
-    // Time slot definitions: 08:00 to 22:00 in 1-hour increments
-    const hourSlots = [
-      { hour: 8, label: "08:00 – 09:00", start: "08:00", end: "09:00" },
-      { hour: 9, label: "09:00 – 10:00", start: "09:00", end: "10:00" },
-      { hour: 10, label: "10:00 – 11:00", start: "10:00", end: "11:00" },
-      { hour: 11, label: "11:00 – 12:00", start: "11:00", end: "12:00" },
-      { hour: 12, label: "12:00 – 13:00", start: "12:00", end: "13:00" },
-      { hour: 13, label: "13:00 – 14:00", start: "13:00", end: "14:00" },
-      { hour: 14, label: "14:00 – 15:00", start: "14:00", end: "15:00" },
-      { hour: 15, label: "15:00 – 16:00", start: "15:00", end: "16:00" },
-      { hour: 16, label: "16:00 – 17:00", start: "16:00", end: "17:00" },
-      { hour: 17, label: "17:00 – 18:00", start: "17:00", end: "18:00" },
-      { hour: 18, label: "18:00 – 19:00", start: "18:00", end: "19:00" },
-      { hour: 19, label: "19:00 – 20:00", start: "19:00", end: "20:00" },
-      { hour: 20, label: "20:00 – 21:00", start: "20:00", end: "21:00" },
-      { hour: 21, label: "21:00 – 22:00", start: "21:00", end: "22:00" },
-    ];
+    const hourSlots = [];
+    for (let h = 8; h <= 21; h++) {
+      const start = `${String(h).padStart(2, '0')}:00`;
+      const end = `${String(h + 1).padStart(2, '0')}:00`;
+      hourSlots.push({ hour: h, label: `${start} – ${end}`, start, end });
+    }
 
     const timeToMinutes = (tStr) => {
       if (!tStr) return 0;
@@ -349,7 +393,7 @@ const TimetableView = {
     const occupied = Array.from({ length: 7 }, () => Array(hourSlots.length).fill(false));
     const sessionMatrix = Array.from({ length: 7 }, () => Array(hourSlots.length).fill(null));
 
-    items.forEach(item => {
+    items.forEach((item, globalIdx) => {
       const day = item.day_of_week;
       if (day === undefined || day < 0 || day > 6) return;
 
@@ -370,14 +414,17 @@ const TimetableView = {
         const durationHours = Math.max(1, Math.ceil((itemEndMin - itemStartMin) / 60));
         const rowspan = Math.min(durationHours, hourSlots.length - startSlotIdx);
 
-        sessionMatrix[day][startSlotIdx] = {
-          ...item,
-          rowspan: rowspan
-        };
-
-        for (let r = 0; r < rowspan; r++) {
-          if (startSlotIdx + r < hourSlots.length) {
-            occupied[day][startSlotIdx + r] = true;
+        // Find first unoccupied slot if exact start already taken by conflict
+        if (sessionMatrix[day][startSlotIdx] === null && !occupied[day][startSlotIdx]) {
+          sessionMatrix[day][startSlotIdx] = {
+            ...item,
+            _idx: globalIdx,
+            rowspan: rowspan
+          };
+          for (let r = 0; r < rowspan; r++) {
+            if (startSlotIdx + r < hourSlots.length) {
+              occupied[day][startSlotIdx + r] = true;
+            }
           }
         }
       }
@@ -405,7 +452,6 @@ const TimetableView = {
     hourSlots.forEach((slot, slotIdx) => {
       tableHtml += `
         <tr class="hover:bg-[#fcfaf7]/50 transition-colors">
-          <!-- Time Column -->
           <td class="p-2.5 text-center font-bold text-slate-600 bg-[#faf6ee] border-r border-[#e2dacb] whitespace-nowrap text-[11px]">
             ${slot.label}
           </td>
@@ -419,27 +465,27 @@ const TimetableView = {
           const durHours = Math.floor(session.duration_minutes / 60);
           const durMins = session.duration_minutes % 60;
           const durText = durMins ? `${durHours}h${durMins}` : `${durHours}h00`;
+          const typeIcon = session.is_exception ? '⚡' : (session.is_recurring ? '🔁' : '📅');
 
           tableHtml += `
             <td rowspan="${session.rowspan}" class="p-2 align-top border-r border-[#e2dacb] last:border-r-0 bg-white" style="background: linear-gradient(135deg, ${color}0D 0%, ${color}1A 100%);">
               <div class="h-full flex flex-col justify-between p-3 rounded-2xl border-2 transition-all shadow-xs hover:shadow-md cursor-pointer group"
                    style="border-color: ${color}; background-color: #ffffff;"
-                   onclick="TimetableView.openSessionActionModal(${session.group_id})">
+                   onclick="TimetableView.openSessionActionModal(${session._idx})">
                 
                 <div>
                   <div class="flex items-center justify-between gap-1 mb-1">
                     <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold text-white shrink-0 shadow-2xs" style="background-color: ${color};">
                       ${session.group_name}
                     </span>
-                    <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 truncate max-w-[80px]">
-                      ${session.level || 'Groupe'}
-                    </span>
+                    <span class="text-[10px] font-bold" title="${session.is_exception ? 'Exception' : (session.is_recurring ? 'Récurrent' : 'Ponctuelle')}">${typeIcon}</span>
                   </div>
 
                   <div class="text-xs font-black text-slate-900 mt-1 flex items-center gap-1">
                     <i data-lucide="clock" class="w-3.5 h-3.5 text-[#a27e38]"></i>
                     <span>${session.start_time} → ${session.end_time}</span>
                   </div>
+                  <p class="text-[10px] text-slate-500 font-medium mt-0.5 truncate">📍 ${session.location || 'Salle 1'}</p>
                 </div>
 
                 <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-bold text-slate-500">
@@ -458,8 +504,8 @@ const TimetableView = {
           `;
         } else if (!occupied[day][slotIdx]) {
           tableHtml += `
-            <td class="p-2 text-center text-slate-300 font-light border-r border-[#e2dacb] last:border-r-0 hover:bg-[#faf7f0]/60 transition-colors cursor-pointer"
-                onclick="TimetableView.openSlotScheduler(${day}, '${slot.start}')">
+            <td class="p-2 text-center text-slate-300 font-light border-r border-[#e2dacb] last:border-r-0 ${State.isAdmin() ? 'hover:bg-[#faf7f0]/60 cursor-pointer' : ''} transition-colors"
+                ${State.isAdmin() ? `onclick="TimetableView.openSlotScheduler(${day}, '${slot.start}')"` : ''}>
               <span class="text-slate-300 select-none text-sm">—</span>
             </td>
           `;
@@ -478,47 +524,50 @@ const TimetableView = {
   },
 
   openSlotScheduler(dayIdx, hourStr) {
-    if (window.PlanningView && PlanningView.openSchedulerModal) {
-      PlanningView.openSchedulerModal({
-        day_of_week: dayIdx,
-        start_time: hourStr,
-        mode: 'fixed'
-      });
-    } else {
-      this.openSetScheduleModal(dayIdx, hourStr);
-    }
+    if (!State.isAdmin()) return;
+    this.openSetScheduleModal(dayIdx, hourStr);
   },
 
-  openSessionActionModal(groupId) {
-    const group = this.groups.find(g => g.id === groupId);
-    if (!group) return;
+  openSessionActionModal(itemIdx) {
+    const item = (this.summaryData && this.summaryData.schedule_items || [])[itemIdx];
+    if (!item) return;
+    const isAr = I18n.currentLang === 'ar';
 
     Modal.open({
-      title: `<span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background-color: ${group.color || '#4f46e5'}"></span> ${group.name} — ${group.level}</span>`,
-      content: `
+      title: `<span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background-color: ${item.color || '#4f46e5'}"></span> ${item.group_name} — ${item.level}</span>`,
+      html: `
         <div class="space-y-4">
           <div class="p-4 rounded-2xl bg-[#faf8f4] border border-[#ede5d8] space-y-2 text-xs">
             <div class="flex justify-between">
-              <span class="text-slate-500 font-semibold">Horaire fixe actuel :</span>
-              <span class="font-bold text-slate-900">${group.schedule || 'Non défini'}</span>
+              <span class="text-slate-500 font-semibold">${isAr ? 'اليوم والتاريخ :' : 'Jour & Date :'}</span>
+              <span class="font-bold text-slate-900">${isAr ? item.day_name_ar : item.day_name_fr} (${item.date})</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-500 font-semibold">Salle :</span>
-              <span class="font-bold text-slate-900">${group.location || 'Salle 1'}</span>
+              <span class="text-slate-500 font-semibold">${isAr ? 'التوقيت :' : 'Horaire :'}</span>
+              <span class="font-bold text-slate-900">${item.start_time} → ${item.end_time}</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-500 font-semibold">Capacité :</span>
-              <span class="font-bold text-slate-900">${group.capacity || 15} élèves</span>
+              <span class="text-slate-500 font-semibold">${isAr ? 'النوع :' : 'Type :'}</span>
+              <span class="font-bold text-[#856428]">${item.is_exception ? '⚡ Exception ponctuelle' : (item.is_recurring ? '🔁 Récurrent (Chaque semaine)' : '📅 Séance ponctuelle')}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500 font-semibold">${isAr ? 'القاعة :' : 'Salle :'}</span>
+              <span class="font-bold text-slate-900">${item.location || 'Salle 1'}</span>
             </div>
           </div>
 
-          <div class="flex items-center gap-2 pt-2">
-            <button type="button" onclick="Modal.close(); TimetableView.openSetScheduleModal(null, null, ${group.id})" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#c5a059] to-[#b89146] text-white text-xs font-bold shadow-md hover:brightness-105">
-              Modifier l'horaire fixe
+          <div class="flex flex-wrap items-center gap-2 pt-2">
+            <button type="button" onclick="Modal.close(); AttendanceView.openForGroupAndDate(${item.group_id}, '${item.date}')" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">
+              ✅ ${isAr ? 'تسجيل الحضور' : "Faire l'appel"}
             </button>
-            <a href="#groups" onclick="Modal.close()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold text-center">
-              Fiche Groupe
-            </a>
+            ${State.isAdmin() ? `
+            <button type="button" onclick="Modal.close(); TimetableView.openEditFromTimetable(${itemIdx})" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#c5a059] to-[#b89146] text-white text-xs font-bold shadow-md hover:brightness-105">
+              ✏️ ${isAr ? 'تعديل' : 'Modifier'}
+            </button>
+            <button type="button" onclick="Modal.close(); TimetableView.deleteFromTimetable(${itemIdx})" class="py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
+              🗑️
+            </button>
+            ` : ''}
           </div>
         </div>
       `
@@ -526,8 +575,69 @@ const TimetableView = {
     if (window.lucide) lucide.createIcons();
   },
 
+  openEditFromTimetable(itemIdx) {
+    const item = (this.summaryData && this.summaryData.schedule_items || [])[itemIdx];
+    if (!item || !window.PlanningView) return;
+    // Map timetable item to PlanningView session shape and invoke PlanningView.openEditModalByIndex
+    PlanningView.sessions = [
+      {
+        id: item.session_id,
+        recurring_id: item.recurring_id,
+        original_date: item.original_date || item.date,
+        group_id: item.group_id,
+        group_name: item.group_name,
+        group_color: item.color,
+        level: item.level,
+        date: item.date,
+        start_time: item.start_time,
+        end_time: item.end_time,
+        location: item.location,
+        topic: item.topic,
+        is_recurring: item.is_recurring,
+        is_exception: item.is_exception,
+        is_virtual: item.is_virtual,
+        student_count: item.student_count
+      }
+    ];
+    PlanningView.openEditModalByIndex(0);
+    // Refresh TimetableView automatically once modal action saves
+    const origLoad = PlanningView.loadSessions.bind(PlanningView);
+    PlanningView.loadSessions = async () => {
+      PlanningView.loadSessions = origLoad;
+      await this.render(document.getElementById('main-view'));
+    };
+  },
+
+  deleteFromTimetable(itemIdx) {
+    const item = (this.summaryData && this.summaryData.schedule_items || [])[itemIdx];
+    if (!item || !window.PlanningView) return;
+    PlanningView.sessions = [
+      {
+        id: item.session_id,
+        recurring_id: item.recurring_id,
+        original_date: item.original_date || item.date,
+        group_id: item.group_id,
+        group_name: item.group_name,
+        date: item.date,
+        start_time: item.start_time,
+        end_time: item.end_time,
+        is_recurring: item.is_recurring
+      }
+    ];
+    const origLoad = PlanningView.loadSessions.bind(PlanningView);
+    PlanningView.loadSessions = async () => {
+      PlanningView.loadSessions = origLoad;
+      await this.render(document.getElementById('main-view'));
+    };
+    PlanningView.confirmDirectDeleteByIndex(0);
+  },
+
   openSetScheduleModal(prefillDay = null, prefillHour = null, prefillGroupId = null) {
-    const dayNames = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+    if (!State.isAdmin()) return;
+    const isAr = I18n.currentLang === 'ar';
+    const dayNames = isAr
+      ? ["الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+      : ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 
     const groupOptions = this.groups.map(g => `
       <option value="${g.id}" ${prefillGroupId === g.id ? 'selected' : ''}>
@@ -539,27 +649,27 @@ const TimetableView = {
       <option value="${idx}" ${prefillDay === idx ? 'selected' : ''}>${name}</option>
     `).join('');
 
-    const startVal = prefillHour ? `${prefillHour}:00`.slice(0, 5) : '10:00';
-    let endVal = '12:00';
+    const startVal = prefillHour ? `${prefillHour}:00`.slice(0, 5) : '08:00';
+    let endVal = '10:00';
     if (prefillHour) {
       const h = parseInt(prefillHour.split(':')[0]);
-      endVal = `${String(h + 2).padStart(2, '0')}:00`;
+      endVal = `${String(Math.min(22, h + 2)).padStart(2, '0')}:00`;
     }
 
     Modal.open({
-      title: `<span class="flex items-center gap-2"><i data-lucide="clock" class="w-5 h-5 text-[#c5a059]"></i> Affecter un Horaire Fixe</span>`,
-      content: `
+      title: `<span class="flex items-center gap-2"><i data-lucide="clock" class="w-5 h-5 text-[#c5a059]"></i> ${isAr ? 'إضافة توقيت أسبوعي قار' : 'Affecter un Horaire Fixe'}</span>`,
+      html: `
         <form id="timetable-set-schedule-form" class="space-y-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Sélectionner le Groupe *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">${isAr ? 'اختر الفوج *' : 'Sélectionner le Groupe *'}</label>
             <select id="tt-modal-group-id" required class="w-full text-xs font-semibold px-3.5 py-2.5 rounded-xl border border-[#ede5d8] bg-[#fcfaf6] focus:ring-2 focus:ring-[#c5a059]/40 focus:outline-none">
-              <option value="">-- Choisir un groupe --</option>
+              <option value="">-- ${isAr ? 'اختر الفوج' : 'Choisir un groupe'} --</option>
               ${groupOptions}
             </select>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Jour de la Semaine (Fixe et récurrent) *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">${isAr ? 'يوم الحصة (كل أسبوع) *' : 'Jour de la Semaine (Chaque semaine) *'}</label>
             <select id="tt-modal-day" required class="w-full text-xs font-semibold px-3.5 py-2.5 rounded-xl border border-[#ede5d8] bg-[#fcfaf6] focus:ring-2 focus:ring-[#c5a059]/40 focus:outline-none">
               ${dayOptions}
             </select>
@@ -567,13 +677,18 @@ const TimetableView = {
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Heure de Début *</label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">${isAr ? 'وقت البداية *' : 'Heure de Début *'}</label>
               <input type="time" id="tt-modal-start" required value="${startVal}" class="w-full text-xs font-bold px-3 py-2 rounded-xl border border-[#ede5d8] bg-[#fcfaf6] focus:ring-2 focus:ring-[#c5a059]/40 focus:outline-none">
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Heure de Fin *</label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">${isAr ? 'وقت النهاية *' : 'Heure de Fin *'}</label>
               <input type="time" id="tt-modal-end" required value="${endVal}" class="w-full text-xs font-bold px-3 py-2 rounded-xl border border-[#ede5d8] bg-[#fcfaf6] focus:ring-2 focus:ring-[#c5a059]/40 focus:outline-none">
             </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">${isAr ? 'القاعة' : 'Salle'}</label>
+            <input type="text" id="tt-modal-location" value="Salle 1" class="w-full text-xs font-bold px-3 py-2 rounded-xl border border-[#ede5d8] bg-[#fcfaf6] focus:ring-2 focus:ring-[#c5a059]/40 focus:outline-none">
           </div>
 
           <!-- Quick Duration Chips -->
@@ -589,7 +704,7 @@ const TimetableView = {
 
           <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
             <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-            <span>Cette modification s'applique automatiquement à <strong>toutes les semaines</strong> de l'année.</span>
+            <span>Cette programmation s'applique automatiquement à <strong>toutes les semaines suivantes</strong>.</span>
           </div>
 
           <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -606,26 +721,61 @@ const TimetableView = {
 
     if (window.lucide) lucide.createIcons();
 
+    const groupSel = document.getElementById('tt-modal-group-id');
+    const locInput = document.getElementById('tt-modal-location');
+    if (groupSel && locInput) {
+      groupSel.addEventListener('change', () => {
+        const g = this.groups.find(item => item.id === parseInt(groupSel.value));
+        if (g && g.location) locInput.value = g.location;
+      });
+    }
+
     document.getElementById('timetable-set-schedule-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const groupId = parseInt(document.getElementById('tt-modal-group-id').value);
       const day = parseInt(document.getElementById('tt-modal-day').value);
       const start = document.getElementById('tt-modal-start').value;
       const end = document.getElementById('tt-modal-end').value;
+      const location = locInput.value.trim() || 'Salle 1';
+
+      const payload = {
+        group_id: groupId,
+        day_of_week: day,
+        start_time: start,
+        end_time: end,
+        location: location,
+        force: false
+      };
+
+      const saveRule = async (reqPayload) => {
+        await API.post('/api/sessions/set-group-recurring', reqPayload);
+        Toast.success("Horaire hebdomadaire récurrent enregistré !");
+        Modal.close();
+        await State.loadInitialData();
+        this.render(document.getElementById('main-view'));
+      };
 
       try {
-        await API.post('/api/sessions/set-group-recurring', {
-          group_id: groupId,
-          day_of_week: day,
-          start_time: start,
-          end_time: end
-        });
-        Toast.success("Horaire fixe enregistré avec succès !");
-        Modal.close();
-        this.render(document.getElementById('main-view'));
+        await saveRule(payload);
       } catch (err) {
-        console.error(err);
-        Toast.error(err.message || "Erreur lors de l'enregistrement de l'horaire");
+        if (err.message && (err.message.toLowerCase().includes('chevauchement') || err.message.toLowerCase().includes('conflit') || err.message.toLowerCase().includes('identique'))) {
+          Modal.confirm({
+            title: "Conflit d'horaire détecté",
+            message: `${err.message}. Voulez-vous forcer l'enregistrement malgré ce conflit ?`,
+            confirmText: "Oui, forcer",
+            cancelText: "Annuler",
+            onConfirm: async () => {
+              try {
+                payload.force = true;
+                await saveRule(payload);
+              } catch (e2) {
+                Toast.error(e2.message);
+              }
+            }
+          });
+        } else {
+          Toast.error(err.message || "Erreur lors de l'enregistrement de l'horaire");
+        }
       }
     });
   },
@@ -637,13 +787,17 @@ const TimetableView = {
 
     const [h, m] = startIn.value.split(':').map(Number);
     const totalStartMins = h * 60 + m;
-    const totalEndMins = totalStartMins + minutes;
-    const endH = Math.floor(totalEndMins / 60) % 24;
+    const totalEndMins = Math.min(22 * 60, totalStartMins + minutes);
+    const endH = Math.floor(totalEndMins / 60);
     const endM = totalEndMins % 60;
     endIn.value = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
   },
 
   printTimetable() {
+    document.body.classList.add('printing-timetable');
+    const cleanup = () => document.body.classList.remove('printing-timetable');
+    window.addEventListener('afterprint', cleanup, { once: true });
     window.print();
+    setTimeout(cleanup, 1500);
   }
 };

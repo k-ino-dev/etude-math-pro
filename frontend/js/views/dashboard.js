@@ -118,9 +118,11 @@ const DashboardView = {
                 <h2 class="text-base sm:text-lg font-black text-slate-900">
                   ${isAr ? 'سير الأنشطة' : 'Flux d\'activité'}
                 </h2>
-                <button onclick="app.openNewSessionModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                ${State.isAdmin() ? `
+                <button onclick="app.openNewSessionModal()" class="text-slate-400 hover:text-slate-600 p-1" title="${isAr ? 'برمجة حصة' : 'Programmer une séance'}">
                   <i data-lucide="more-horizontal" class="w-5 h-5"></i>
                 </button>
+                ` : ''}
               </div>
 
               <!-- Quick Action List Items -->
@@ -151,6 +153,7 @@ const DashboardView = {
                   <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform"></i>
                 </div>
 
+                ${State.isAdmin() ? `
                 <div onclick="app.openNewGroupModal()" class="flex items-center justify-between p-3.5 rounded-2xl bg-[#fdfcf9] hover:bg-[#f8f4ec] border border-[#ede7db] transition-all cursor-pointer group">
                   <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center font-bold">
@@ -163,15 +166,23 @@ const DashboardView = {
                   </div>
                   <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform"></i>
                 </div>
+                ` : ''}
               </div>
             </div>
 
-            <!-- Golden Action Button (Matching Reference "Nouvelle Action") -->
+            <!-- Golden Action Button -->
             <div class="pt-4 border-t border-[#ede7db]">
+              ${State.isAdmin() ? `
               <button onclick="app.openQuickActionMenu()" class="w-full py-3.5 px-5 btn-gold-action text-sm font-black flex items-center justify-center gap-2.5">
                 <i data-lucide="plus-circle" class="w-5 h-5"></i>
-                <span>${isAr ? 'إجراء جديد' : 'Nouvelle Action'}</span>
+                <span>${isAr ? 'برمجة حصة جديدة' : 'Nouvelle Séance'}</span>
               </button>
+              ` : `
+              <button onclick="app.openNewPaymentModal()" class="w-full py-3.5 px-5 btn-gold-action text-sm font-black flex items-center justify-center gap-2.5">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+                <span>${I18n.t('recordPayment')}</span>
+              </button>
+              `}
             </div>
           </div>
 
@@ -321,9 +332,11 @@ const DashboardView = {
               <i data-lucide="coffee" class="w-7 h-7 text-slate-400 mx-auto mb-2"></i>
               <p class="text-xs font-bold text-slate-700">${I18n.t('noSessionsToday')}</p>
               <p class="text-[11px] text-slate-400 mt-0.5">${I18n.t('noSessionsTodayDesc')}</p>
+              ${State.isAdmin() ? `
               <button onclick="app.openNewSessionModal()" class="mt-3 px-3.5 py-1.5 bg-[#c5a059] hover:bg-[#a27e38] text-white text-xs font-bold rounded-xl shadow-xs transition-all">
                 + ${I18n.t('newSession')}
               </button>
+              ` : ''}
             </div>
           `;
         } else {
@@ -348,7 +361,7 @@ const DashboardView = {
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-                  <button onclick="AttendanceView.openForSession(${s.id})" class="px-3 py-1.5 rounded-xl ${s.is_completed ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-[#c5a059] hover:bg-[#a27e38] text-white shadow-xs'} text-xs font-bold transition-all flex items-center gap-1.5">
+                  <button onclick="${s.id ? `AttendanceView.openForSession(${s.id})` : `AttendanceView.openForGroupAndDate(${s.group_id}, '${s.date}')`}" class="px-3 py-1.5 rounded-xl ${s.is_completed ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-[#c5a059] hover:bg-[#a27e38] text-white shadow-xs'} text-xs font-bold transition-all flex items-center gap-1.5">
                     <i data-lucide="${s.is_completed ? 'check-check' : 'clipboard-check'}" class="w-3.5 h-3.5"></i>
                     ${s.is_completed ? `${I18n.t('attendanceTaken')} (${s.attended_count}/${s.student_count})` : I18n.t('takeAttendance')}
                   </button>

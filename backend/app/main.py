@@ -10,14 +10,14 @@ from typing import Dict, Any, List, Optional
 
 from .database import engine, Base, SessionLocal, get_db
 from .models import (
-    User, Student, Group, Session as DBSession, Attendance, Payment, StudentNote,
-    MonthlyReport, CorrectionProject, HandwritingProfile, NotificationSetting, NotificationLog
+    User, Student, Group, Session as DBSession, RecurringSchedule, Attendance, Payment, StudentNote,
+    MonthlyReport, NotificationSetting, NotificationLog
 )
 import threading
 from .seed_data import seed_database, init_virgin_database
 from .routers import (
     auth, dashboard, students, groups, sessions, attendance,
-    payments, repartition, reports, corrections, expenses, audit_logs
+    payments, reports, expenses, audit_logs
 )
 from .services.scheduler import start_scheduler, shutdown_scheduler
 
@@ -112,9 +112,7 @@ app.include_router(groups.router)
 app.include_router(sessions.router)
 app.include_router(attendance.router)
 app.include_router(payments.router)
-app.include_router(repartition.router)
 app.include_router(reports.router)
-app.include_router(corrections.router)
 app.include_router(expenses.router)
 app.include_router(audit_logs.router)
 
@@ -262,11 +260,11 @@ def clear_all_data(
             db.query(Attendance).filter(Attendance.session_id.in_(session_ids)).delete(synchronize_session=False)
 
         db.query(DBSession).filter(DBSession.user_id == user_id).delete(synchronize_session=False)
+        db.query(RecurringSchedule).filter(RecurringSchedule.user_id == user_id).delete(synchronize_session=False)
         db.query(Student).filter(Student.user_id == user_id).delete(synchronize_session=False)
         db.query(Group).filter(Group.user_id == user_id).delete(synchronize_session=False)
         db.query(MonthlyReport).filter(MonthlyReport.user_id == user_id).delete(synchronize_session=False)
         db.query(NotificationLog).filter(NotificationLog.user_id == user_id).delete(synchronize_session=False)
-        db.query(CorrectionProject).filter(CorrectionProject.user_id == user_id).delete(synchronize_session=False)
         db.commit()
         return {"success": True, "message": "Base de données nettoyée avec succès ! Votre compte est maintenant vierge et prêt."}
     except Exception as e:
@@ -283,6 +281,7 @@ def export_database(
     user = current_user
     students = db.query(Student).filter(Student.user_id == user.id).all()
     groups = db.query(Group).filter(Group.user_id == user.id).all()
+    recurring_list = db.query(RecurringSchedule).filter(RecurringSchedule.user_id == user.id).all()
     sessions_list = db.query(DBSession).filter(DBSession.user_id == user.id).all()
     
     student_ids = [s.id for s in students]
@@ -307,6 +306,12 @@ def export_database(
             "father_phone": s.father_phone, "mother_phone": s.mother_phone,
             "price": s.monthly_price, "group_id": s.group_id, "is_active": s.is_active, "notes": s.notes
         } for s in students],
+        "recurring_schedules": [{
+            "id": r.id, "group_id": r.group_id, "day_of_week": r.day_of_week,
+            "start_time": r.start_time, "end_time": r.end_time, "location": r.location,
+            "topic": r.topic, "start_date": str(r.start_date), "end_date": str(r.end_date) if r.end_date else None,
+            "is_active": r.is_active
+        } for r in recurring_list],
         "sessions": [{"id": s.id, "group_id": s.group_id, "date": str(s.date), "start_time": s.start_time, "end_time": s.end_time, "topic": s.topic, "location": s.location, "status": s.status} for s in sessions_list],
         "payments": [{"id": p.id, "student_id": p.student_id, "month": p.month, "amount": p.amount, "status": p.status, "date": str(p.payment_date), "method": p.payment_method, "receipt_number": p.receipt_number} for p in payments_list]
     }
@@ -334,6 +339,7 @@ def import_database(
             db.query(Attendance).filter(Attendance.session_id.in_(session_ids)).delete(synchronize_session=False)
 
         db.query(DBSession).filter(DBSession.user_id == user_id).delete(synchronize_session=False)
+        db.query(RecurringSchedule).filter(RecurringSchedule.user_id == user_id).delete(synchronize_session=False)
         db.query(Student).filter(Student.user_id == user_id).delete(synchronize_session=False)
         db.query(Group).filter(Group.user_id == user_id).delete(synchronize_session=False)
         db.commit()
@@ -399,6 +405,36 @@ def import_database(
             db.flush()
             if old_id:
                 student_id_map[old_id] = new_student.id
+
+        # 4b. Restore recurring schedules
+        for rec_data in payload.get("recurring_schedules", []):
+            old_grp_id = rec_data.get("group_id")
+            mapped_grp_id = group_id_map.get(old_grp_id)
+            if mapped_grp_id:
+                s_date = datetime.date.today()
+                if rec_data.get("start_date"):
+                    try:
+                        s_date = datetime.date.fromisoformat(rec_data["start_date"])
+                    except Exception:
+                        pass
+                e_date = None
+                if rec_data.get("end_date"):
+                    try:
+                        e_date = datetime.date.fromisoformat(rec_data["end_date"])
+                    except Exception:
+                        pass
+                db.add(RecurringSchedule(
+                    user_id=user_id,
+                    group_id=mapped_grp_id,
+                    day_of_week=int(rec_data.get("day_of_week", 0)),
+                    start_time=rec_data.get("start_time", "08:00"),
+                    end_time=rec_data.get("end_time", "10:00"),
+                    location=rec_data.get("location", "Salle 1"),
+                    topic=rec_data.get("topic"),
+                    start_date=s_date,
+                    end_date=e_date,
+                    is_active=bool(rec_data.get("is_active", True))
+                ))
 
         # 5. Restore sessions
         for sess_data in payload.get("sessions", []):
@@ -480,6 +516,8 @@ if os.path.exists(FRONTEND_DIR):
 
     @app.get("/{full_path:path}")
     def serve_frontend(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Endpoint API non trouvé")
         file_path = os.path.join(FRONTEND_DIR, full_path)
         no_cache_headers = {
             "Cache-Control": "no-cache, no-store, must-revalidate",

@@ -532,7 +532,10 @@ html[dir="rtl"] .toast-item::before { left: auto; right: 0; border-radius: 3px 0
 @media print {
   @page { margin: 8mm; size: auto; }
   html, body { overflow: visible !important; height: auto !important; background: #ffffff !important; }
-  #app-root, #modal-backdrop, .no-print, header, aside, nav, button, #toast-container, #quick-action-menu { display: none !important; }
+  #modal-backdrop, .no-print, header, aside, nav, button, #toast-container, #quick-action-menu { display: none !important; }
+  body:not(.printing-timetable) #app { display: none !important; }
+  body.printing-timetable #modal-container { display: none !important; }
+  body.printing-timetable #main-view { padding: 0 !important; overflow: visible !important; }
   #modal-container { display: block !important; position: static !important; background: transparent !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; }
   #modal-content { display: block !important; position: static !important; max-height: none !important; overflow: visible !important; transform: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; background: transparent !important; }
   #printable-receipt { display: block !important; position: static !important; width: 100% !important; max-width: 190mm !important; margin: 0 auto !important; padding: 8mm !important; background: #ffffff !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; visibility: visible !important; }

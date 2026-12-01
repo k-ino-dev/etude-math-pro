@@ -24,9 +24,8 @@ class User(Base):
     groups = relationship("Group", back_populates="user", cascade="all, delete-orphan")
     students = relationship("Student", back_populates="user", cascade="all, delete-orphan")
     sessions = relationship("Session", back_populates="user", cascade="all, delete-orphan")
+    recurring_schedules = relationship("RecurringSchedule", back_populates="user", cascade="all, delete-orphan")
     monthly_reports = relationship("MonthlyReport", back_populates="user", cascade="all, delete-orphan")
-    correction_projects = relationship("CorrectionProject", back_populates="user", cascade="all, delete-orphan")
-    handwriting_profiles = relationship("HandwritingProfile", back_populates="user", cascade="all, delete-orphan")
     notification_settings = relationship("NotificationSetting", back_populates="user", cascade="all, delete-orphan", uselist=False)
     notification_logs = relationship("NotificationLog", back_populates="user", cascade="all, delete-orphan")
 
@@ -50,6 +49,7 @@ class Group(Base):
     user = relationship("User", back_populates="groups")
     students = relationship("Student", back_populates="group")
     sessions = relationship("Session", back_populates="group", cascade="all, delete-orphan")
+    recurring_schedules = relationship("RecurringSchedule", back_populates="group", cascade="all, delete-orphan")
 
 class Student(Base):
     __tablename__ = "students"
@@ -76,12 +76,36 @@ class Student(Base):
     payments = relationship("Payment", back_populates="student", cascade="all, delete-orphan")
     observations = relationship("StudentNote", back_populates="student", cascade="all, delete-orphan")
 
+class RecurringSchedule(Base):
+    __tablename__ = "recurring_schedules"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True, default=1)
+    group_id = Column(Integer, ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    day_of_week = Column(Integer, nullable=False) # 0: Lundi .. 6: Dimanche
+    start_time = Column(String(10), nullable=False) # "08:00"
+    end_time = Column(String(10), nullable=False)   # "10:00"
+    location = Column(String(100), default="Salle 1")
+    topic = Column(String(200), nullable=True)
+    start_date = Column(Date, nullable=False, default=datetime.date.today)
+    end_date = Column(Date, nullable=True)
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+    user = relationship("User", back_populates="recurring_schedules")
+    group = relationship("Group", back_populates="recurring_schedules")
+    sessions = relationship("Session", back_populates="recurring_schedule")
+
 class Session(Base):
     __tablename__ = "sessions"
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True, default=1)
     group_id = Column(Integer, ForeignKey("groups.id", ondelete="CASCADE"), nullable=False)
+    recurring_id = Column(Integer, ForeignKey("recurring_schedules.id", ondelete="SET NULL"), nullable=True, index=True)
+    original_date = Column(Date, nullable=True, index=True)
+    is_exception = Column(Boolean, default=False)
     date = Column(Date, nullable=False)
     start_time = Column(String(10), nullable=False) # "17:00"
     end_time = Column(String(10), nullable=False)   # "18:30"
@@ -93,6 +117,7 @@ class Session(Base):
 
     user = relationship("User", back_populates="sessions")
     group = relationship("Group", back_populates="sessions")
+    recurring_schedule = relationship("RecurringSchedule", back_populates="sessions")
     attendance_records = relationship("Attendance", back_populates="session", cascade="all, delete-orphan")
 
 class Attendance(Base):
@@ -153,52 +178,6 @@ class MonthlyReport(Base):
     generated_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     user = relationship("User", back_populates="monthly_reports")
-
-class CorrectionProject(Base):
-    __tablename__ = "correction_projects"
-
-    id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True, default=1)
-    title = Column(String(200), nullable=False) # "Examen National Bac Math - Session Principale"
-    subject = Column(String(100), default="Mathématiques")
-    level = Column(String(50), default="Bac") # "Collège", "Lycée", "Bac", "Université", "Prépa", "Licence", "Ingénieur"
-    chapter = Column(String(200), nullable=True) # "Analyse, Nombres Complexes & Probabilités"
-    teacher_name = Column(String(100), default="Prof. Mohamed")
-    school_name = Column(String(150), default="Académie des Sciences Mathématiques")
-    exam_date = Column(String(50), default=lambda: datetime.date.today().strftime("%d/%m/%Y"))
-    detail_level = Column(Integer, default=4) # 1 (Très court) à 5 (Très détaillé)
-    language = Column(String(10), default="fr") # "fr", "ar", "en"
-    handwriting_style = Column(String(50), default="style_a_classique") # "style_a_classique", "style_b_cahier", "style_c_pedagogique", "style_d_minimaliste", "style_custom"
-    paper_style = Column(String(50), default="squared_5mm") # "seyes", "squared_5mm", "lined", "blank"
-    color_primary = Column(String(30), default="#1e3a8a") # Bleu encre
-    color_correction = Column(String(30), default="#dc2626") # Rouge prof
-    color_secondary = Column(String(30), default="#16a34a") # Vert méthode/résultat
-    color_header = Column(String(30), default="#0f172a") # Noir/bleu nuit
-    custom_font_settings = Column(Text, nullable=True) # JSON config for custom style
-    source_files = Column(Text, nullable=True) # JSON list of uploaded file paths
-    structured_data = Column(Text, nullable=False) # JSON list of exercises, questions, steps, verification info
-    status = Column(String(30), default="completed") # "draft", "analyzing", "solving", "verified", "completed"
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
-
-    user = relationship("User", back_populates="correction_projects")
-
-class HandwritingProfile(Base):
-    __tablename__ = "handwriting_profiles"
-
-    id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True, default=1)
-    name = Column(String(100), nullable=False) # "Mon Écriture Professeur"
-    base_font = Column(String(50), default="Caveat")
-    slant_angle = Column(Float, default=3.5) # -5.0 to +15.0 deg
-    stroke_width = Column(Float, default=1.8) # 1.0 to 3.0
-    jitter_intensity = Column(Float, default=0.8) # 0.0 to 2.0
-    baseline_variance = Column(Float, default=0.7) # px
-    letter_spacing = Column(Float, default=0.5) # px
-    sample_images = Column(Text, nullable=True) # JSON list of sample uploads
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-
-    user = relationship("User", back_populates="handwriting_profiles")
 
 class NotificationSetting(Base):
     __tablename__ = "notification_settings"

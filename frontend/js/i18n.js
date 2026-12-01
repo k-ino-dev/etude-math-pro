@@ -92,9 +92,8 @@ const I18n = {
       navDashboard: "Tableau de bord",
       navStudents: "Élèves",
       navGroups: "Groupes",
-      navRepartition: "Répartition Auto",
-      navCorrections: "Corrections & Sujets",
       navPlanning: "Planning",
+      navTimetable: "Emploi du Temps",
       navAttendance: "Présences",
       navPayments: "Paiements",
       navSettings: "Paramètres",
@@ -130,7 +129,6 @@ const I18n = {
       kpi_pending_payments: "Paiements en Attente",
       dash_today_schedule: "Séances d'Aujourd'hui",
       dash_no_sessions_today: "Aucune séance programmée aujourd'hui. Profitez de votre journée !",
-      dash_level_repartition: "Répartition par Niveau & Section",
       dash_revenue_overview: "Aperçu Financier",
       dash_alerts_title: "Alertes & Notifications Internes",
       dash_quick_add_student: "Ajouter Élève",
@@ -170,14 +168,6 @@ const I18n = {
       group_students_count: "Effectif",
       group_full: "Complet",
       group_available_seats: "places disponibles",
-
-      // Smart Repartition
-      repartition_title: "Répartition Automatique Intelligente",
-      repartition_subtitle: "Optimisation de la taille des groupes par niveau et filière",
-      run_repartition: "Lancer la Répartition Intelligente",
-      apply_repartition: "Appliquer la Répartition",
-      repartition_success: "Répartition appliquée avec succès !",
-      unassigned_students: "Élèves non assignés",
 
       // Planning & Sessions
       planning_title: "Planning & Emploi du Temps",
@@ -292,9 +282,8 @@ const I18n = {
       navDashboard: "لوحة القيادة",
       navStudents: "التلاميذ",
       navGroups: "الأفواج",
-      navRepartition: "توزيع ذكي",
-      navCorrections: "تصحيح الامتحانات",
-      navPlanning: "جدول الأوقات",
+      navPlanning: "تخطيط الحصص",
+      navTimetable: "جدول الأوقات",
       navAttendance: "تسجيل الحضور",
       navPayments: "المدفوعات",
       navSettings: "الإعدادات",
@@ -330,7 +319,6 @@ const I18n = {
       kpi_pending_payments: "المتخلدات بالذمة",
       dash_today_schedule: "حصص اليوم",
       dash_no_sessions_today: "لا توجد حصص مبرمجة لليوم. نتمنى لك يوماً طيباً !",
-      dash_level_repartition: "التوزيع حسب المستوى والشعبة",
       dash_revenue_overview: "المؤشرات المالية",
       dash_alerts_title: "التنبيهات والملاحظات",
       dash_quick_add_student: "إضافة تلميذ",
@@ -370,14 +358,6 @@ const I18n = {
       group_students_count: "عدد التلاميذ",
       group_full: "مكتمل",
       group_available_seats: "أماكن شاغرة",
-
-      // Smart Repartition
-      repartition_title: "التوزيع الآلي الذكي للتلاميذ",
-      repartition_subtitle: "موازنة وتوزيع التلاميذ في الأفواج حسب المستوى والشعبة",
-      run_repartition: "تشغيل خوارزمية التوزيع",
-      apply_repartition: "تطبيق التوزيع على الأفواج",
-      repartition_success: "تم تطبيق التوزيع بنجاح على قاعدة البيانات !",
-      unassigned_students: "تلاميذ غير مخصصين",
 
       // Planning & Sessions
       planning_title: "جدول الأوقات والحصص",

@@ -8,14 +8,7 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Caveat:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
-  
-  <!-- KaTeX -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-
-  <!-- HTML2Canvas -->
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -27,7 +20,6 @@
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
             arabic: ['"Cairo"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-            caveat: ['"Caveat"', 'cursive'],
           },
           colors: {
             brand: {
@@ -94,10 +86,10 @@
             </div>
           </a>
 
-          <!-- Top Navigation Quick Links (from reference image) -->
+          <!-- Top Navigation Quick Links -->
           <div class="hidden md:flex items-center gap-6 ml-8 rtl:ml-0 rtl:mr-8 text-xs font-bold text-slate-600">
-            <a href="#planning" class="hover:text-slate-900 transition-colors">Ressources</a>
-            <a href="#settings" class="hover:text-slate-900 transition-colors">Support</a>
+            <a href="#planning" class="hover:text-slate-900 transition-colors i18n-text" data-key="navPlanning">Planning</a>
+            <a href="#timetable" class="hover:text-slate-900 transition-colors i18n-text" data-key="navTimetable">Emploi du Temps</a>
           </div>
         </div>
 
@@ -228,22 +220,6 @@
             <span id="sidebar-groups-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80 text-slate-600 border border-[#e2dacb] min-w-[20px] text-center">0</span>
           </a>
 
-          <a href="#repartition" class="nav-link" data-route="repartition">
-            <span class="flex items-center gap-3">
-              <i data-lucide="sparkles" class="w-4 h-4 text-[#c5a059]"></i>
-              <span id="nav-label-repartition">Répartition IA</span>
-            </span>
-            <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-[#c5a059]/20 text-[#856428] border border-[#c5a059]/40 tracking-wide">IA</span>
-          </a>
-
-          <a href="#corrections" class="nav-link" data-route="corrections">
-            <span class="flex items-center gap-3">
-              <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-600"></i>
-              <span id="nav-label-corrections">Corrections & Sujets</span>
-            </span>
-            <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 tracking-wide">OCR</span>
-          </a>
-
           <div class="pt-4 mt-2 border-t border-[#e6dfd3]">
             <a href="#settings" class="nav-link" data-route="settings">
               <span class="flex items-center gap-3">
@@ -324,12 +300,6 @@
               <span class="flex items-center gap-3"><i data-lucide="users" class="w-5 h-5"></i><span id="mobile-label-groups">Groupes</span></span>
               <span id="mobile-groups-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-white text-slate-700">0</span>
             </a>
-            <a href="#repartition" class="mobile-nav-link" data-route="repartition">
-              <span class="flex items-center gap-3"><i data-lucide="sparkles" class="w-5 h-5 text-[#c5a059]"></i><span id="mobile-label-repartition">Répartition IA</span></span>
-            </a>
-            <a href="#corrections" class="mobile-nav-link" data-route="corrections">
-              <span class="flex items-center gap-3"><i data-lucide="file-check-2" class="w-5 h-5 text-indigo-600"></i><span id="mobile-label-corrections">Corrections & Sujets</span></span>
-            </a>
             <a href="#settings" class="mobile-nav-link" data-route="settings">
               <span class="flex items-center gap-3"><i data-lucide="settings" class="w-5 h-5"></i><span id="mobile-label-settings">Paramètres</span></span>
             </a>
@@ -409,32 +379,26 @@
   <div id="toast-container" class="fixed top-4 right-4 rtl:right-auto rtl:left-4 z-50 space-y-2 pointer-events-none max-w-sm w-full"></div>
 
   <!-- Scripts with cache busting -->
-  <script src="/js/i18n.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/api.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/state.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/services/handwriting_renderer.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/services/export_manager.js?v=20260927_cashflow_v1"></script>
+  <script src="/js/i18n.js?v=20261201_v1"></script>
+  <script src="/js/api.js?v=20261201_v1"></script>
+  <script src="/js/state.js?v=20261201_v1"></script>
 
-  <script src="/js/components/toast.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/components/modal.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/components/navbar.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/components/sidebar.js?v=20260927_cashflow_v1"></script>
+  <script src="/js/components/toast.js?v=20261201_v1"></script>
+  <script src="/js/components/modal.js?v=20261201_v1"></script>
+  <script src="/js/components/navbar.js?v=20261201_v1"></script>
+  <script src="/js/components/sidebar.js?v=20261201_v1"></script>
 
-  <script src="/js/views/login.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/dashboard.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/students.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/student_detail.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/groups.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/repartition.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/corrections_dashboard.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/correction_upload.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/correction_editor.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/planning.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/timetable.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/attendance.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/payments.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/views/settings.js?v=20260927_cashflow_v1"></script>
-  <script src="/js/app.js?v=20260927_cashflow_v1"></script>
+  <script src="/js/views/login.js?v=20261201_v1"></script>
+  <script src="/js/views/dashboard.js?v=20261201_v1"></script>
+  <script src="/js/views/students.js?v=20261201_v1"></script>
+  <script src="/js/views/student_detail.js?v=20261201_v1"></script>
+  <script src="/js/views/groups.js?v=20261201_v1"></script>
+  <script src="/js/views/planning.js?v=20261201_v1"></script>
+  <script src="/js/views/timetable.js?v=20261201_v1"></script>
+  <script src="/js/views/attendance.js?v=20261201_v1"></script>
+  <script src="/js/views/payments.js?v=20261201_v1"></script>
+  <script src="/js/views/settings.js?v=20261201_v1"></script>
+  <script src="/js/app.js?v=20261201_v1"></script>
 
 </body>
 </html>

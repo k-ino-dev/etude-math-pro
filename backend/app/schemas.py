@@ -323,10 +323,10 @@ class AttendanceOut(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-# --- Sessions ---
+# --- Sessions & Recurring Schedules ---
 class SessionBase(BaseModel):
     group_id: int
-    date: datetime.date
+    date: Optional[datetime.date] = None
     start_time: str # "17:00"
     end_time: str   # "18:30"
     topic: Optional[str] = None
@@ -336,7 +336,11 @@ class SessionBase(BaseModel):
 
 class SessionCreate(SessionBase):
     force: bool = False # If true, ignore conflict warnings
-    is_permanent_move: bool = False # If true, also permanently updates group.day_of_week, start_time, end_time
+    is_recurring: bool = False # True for weekly recurring rule ("Chaque semaine")
+    day_of_week: Optional[int] = None # 0: Lundi .. 6: Dimanche
+    start_date: Optional[datetime.date] = None
+    make_recurring: bool = False
+    is_permanent_move: bool = False
 
 class SessionUpdate(BaseModel):
     group_id: Optional[int] = None
@@ -347,7 +351,48 @@ class SessionUpdate(BaseModel):
     location: Optional[str] = None
     notes: Optional[str] = None
     status: Optional[str] = None
+    day_of_week: Optional[int] = None
+    scope: str = "single" # "single" (this occurrence only / exception) or "series" (whole recurring rule)
+    original_date: Optional[datetime.date] = None
+    recurring_id: Optional[int] = None
+    force: bool = False
     is_permanent_move: bool = False
+
+class RecurringScheduleBase(BaseModel):
+    group_id: int
+    day_of_week: int # 0: Lundi .. 6: Dimanche
+    start_time: str  # "08:00"
+    end_time: str    # "10:00"
+    location: Optional[str] = "Salle 1"
+    topic: Optional[str] = None
+    start_date: Optional[datetime.date] = None
+    end_date: Optional[datetime.date] = None
+
+class RecurringScheduleCreate(RecurringScheduleBase):
+    force: bool = False
+
+class RecurringScheduleUpdate(BaseModel):
+    group_id: Optional[int] = None
+    day_of_week: Optional[int] = None
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    location: Optional[str] = None
+    topic: Optional[str] = None
+    start_date: Optional[datetime.date] = None
+    end_date: Optional[datetime.date] = None
+    is_active: Optional[bool] = None
+    force: bool = False
+
+class RecurringScheduleOut(RecurringScheduleBase):
+    id: int
+    group_name: str
+    group_color: Optional[str] = "#4f46e5"
+    level: str
+    student_count: int = 0
+    is_active: bool = True
+    created_at: Optional[datetime.datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
 
 class GroupScheduleSet(BaseModel):
     group_id: int
@@ -355,9 +400,13 @@ class GroupScheduleSet(BaseModel):
     start_time: str  # "10:00"
     end_time: str    # "12:00"
     location: Optional[str] = "Salle 1"
+    topic: Optional[str] = None
+    force: bool = False
 
 class SessionOut(SessionBase):
     id: Optional[int] = None
+    recurring_id: Optional[int] = None
+    original_date: Optional[datetime.date] = None
     group_name: str
     group_color: Optional[str] = "#4f46e5"
     level: str
@@ -434,28 +483,6 @@ class DashboardStats(BaseModel):
     today_sessions: List[SessionOut] = []
     recent_alerts: List[Dict[str, Any]] = []
 
-# --- Smart Repartition ---
-class RepartitionProposalGroup(BaseModel):
-    group_name: str
-    level: str
-    target_count: int
-    students: List[Dict[str, Any]]
-
-class RepartitionProposal(BaseModel):
-    level: str
-    total_students: int
-    target_capacity: int
-    groups: List[RepartitionProposalGroup]
-
-class RepartitionApplyItem(BaseModel):
-    student_id: int
-    group_id: Optional[int]
-    group_name: Optional[str]
-
-class RepartitionApplyRequest(BaseModel):
-    level: str
-    assignments: List[RepartitionApplyItem]
-
 # --- Monthly Reports ---
 class MonthlyReportOut(BaseModel):
     id: int
@@ -471,129 +498,6 @@ class MonthlyReportOut(BaseModel):
     total_expected: float
     pdf_filename: Optional[str] = None
     generated_at: datetime.datetime
-
-    model_config = ConfigDict(from_attributes=True)
-
-# --- Math Correction & Handwriting Platform Schemas ---
-class MathStep(BaseModel):
-    step_num: int = 1
-    type: str = "calculation" # "data", "method", "calculation", "simplification", "result", "annotation", "geometry"
-    title: str = "Étape 1 : Données utiles"
-    content: str # Explanation in French/Math
-    latex: Optional[str] = None # Mathematical formula
-    is_verified: bool = True
-    sympy_check: Optional[str] = None
-    annotation_tag: Optional[str] = None # "✓ Correct", "✗ Attention", "À retenir", etc.
-    color_role: str = "primary" # "primary", "correction", "secondary", "header"
-
-class QuestionItem(BaseModel):
-    question_number: str = "1. a)"
-    question_text: str
-    detail_level: int = 4
-    steps: List[MathStep] = []
-    sympy_verified: bool = True
-    verification_notes: Optional[str] = None
-    geometry_svg: Optional[str] = None
-
-class ExerciseItem(BaseModel):
-    exercise_number: int = 1
-    title: str = "Exercice 1 : Étude de fonction et calcul intégral"
-    points: Optional[str] = "6 points"
-    topic: Optional[str] = "Analyse & Intégrales"
-    statement: Optional[str] = None
-    questions: List[QuestionItem] = []
-
-class CorrectionProjectBase(BaseModel):
-    title: str = "Correction d'Examen de Mathématiques"
-    subject: str = "Mathématiques"
-    level: str = "Bac"
-    chapter: Optional[str] = None
-    teacher_name: str = "Prof. Mohamed"
-    school_name: str = "Académie des Sciences Mathématiques"
-    exam_date: Optional[str] = None
-    detail_level: int = 4
-    language: str = "fr"
-    handwriting_style: str = "style_a_classique"
-    paper_style: str = "squared_5mm"
-    color_primary: str = "#1e3a8a"
-    color_correction: str = "#dc2626"
-    color_secondary: str = "#16a34a"
-    color_header: str = "#0f172a"
-    custom_font_settings: Optional[str] = None
-
-class CorrectionProjectCreate(CorrectionProjectBase):
-    source_files: Optional[str] = None
-    structured_data: Optional[str] = None
-
-class CorrectionProjectUpdate(BaseModel):
-    title: Optional[str] = None
-    level: Optional[str] = None
-    chapter: Optional[str] = None
-    teacher_name: Optional[str] = None
-    school_name: Optional[str] = None
-    exam_date: Optional[str] = None
-    detail_level: Optional[int] = None
-    language: Optional[str] = None
-    handwriting_style: Optional[str] = None
-    paper_style: Optional[str] = None
-    color_primary: Optional[str] = None
-    color_correction: Optional[str] = None
-    color_secondary: Optional[str] = None
-    color_header: Optional[str] = None
-    custom_font_settings: Optional[str] = None
-    structured_data: Optional[str] = None
-    status: Optional[str] = None
-
-class CorrectionProjectOut(CorrectionProjectBase):
-    id: int
-    user_id: Optional[int] = None
-    source_files: Optional[str] = None
-    structured_data: str
-    status: str
-    created_at: datetime.datetime
-    updated_at: Optional[datetime.datetime] = None
-
-    model_config = ConfigDict(from_attributes=True)
-
-class MathVerificationRequest(BaseModel):
-    expression_type: str = "equation" # "equation", "derivative", "integral", "limit", "simplification", "matrix"
-    expression: str
-    claimed_result: Optional[str] = None
-    variable: str = "x"
-    extra_params: Optional[Dict[str, Any]] = None
-
-class MathVerificationResponse(BaseModel):
-    is_valid: bool
-    sympy_computed: str
-    claimed_result: Optional[str]
-    match: bool
-    details: str
-    latex_proof: Optional[str] = None
-
-class RegenerateQuestionRequest(BaseModel):
-    question_text: str
-    level: str = "Bac"
-    detail_level: int = 4
-    language: str = "fr"
-    topic: Optional[str] = None
-
-class HandwritingProfileBase(BaseModel):
-    name: str = "Mon Écriture Professeur"
-    base_font: str = "Caveat"
-    slant_angle: float = 3.5
-    stroke_width: float = 1.8
-    jitter_intensity: float = 0.8
-    baseline_variance: float = 0.7
-    letter_spacing: float = 0.5
-
-class HandwritingProfileCreate(HandwritingProfileBase):
-    sample_images: Optional[str] = None
-
-class HandwritingProfileOut(HandwritingProfileBase):
-    id: int
-    user_id: Optional[int] = None
-    sample_images: Optional[str] = None
-    created_at: datetime.datetime
 
     model_config = ConfigDict(from_attributes=True)
 

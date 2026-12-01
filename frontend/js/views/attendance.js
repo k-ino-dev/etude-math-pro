@@ -108,7 +108,8 @@ const AttendanceView = {
           : `id:${preSelectedSessionId}`;
         this.loadSessionBySelector(container, targetVal);
       } else if (sessions.length > 0) {
-        const today = new Date().toISOString().split('T')[0];
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const todaySession = sessions.find(s => s.date === today) || sessions[0];
         const autoVal = todaySession.id ? `id:${todaySession.id}` : `gd:${todaySession.group_id}:${todaySession.date}`;
         select.value = autoVal;
@@ -425,8 +426,8 @@ const AttendanceView = {
       
       // Update session badge in UI
       const select = document.getElementById('att-session-select');
-      if (select) {
-        const opt = select.querySelector(`option[value="${this.selectedSessionId}"]`);
+      if (select && select.selectedIndex >= 0) {
+        const opt = select.options[select.selectedIndex];
         if (opt && !opt.text.includes('✅')) {
           opt.text = opt.text.replace('🕒', '') + ' ✅';
         }

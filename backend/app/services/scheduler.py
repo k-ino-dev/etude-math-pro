@@ -28,28 +28,30 @@ _scheduler_thread = None
 _scheduler_stop_event = threading.Event()
 
 def build_schedule_data_for_date(db: Session, target_date: datetime.date, user_id: Optional[int] = None) -> Dict[str, Any]:
-    query = db.query(DBSession).join(Group).filter(
-        DBSession.date == target_date,
-        DBSession.status != 'cancelled'
-    )
-    if user_id:
-        query = query.filter(Group.user_id == user_id)
-        
-    sessions = query.order_by(DBSession.start_time).all()
-    
+    from ..routers.sessions import get_effective_sessions_in_range
+
+    effective_uid = user_id
+    if not effective_uid:
+        first_u = db.query(User).first()
+        effective_uid = first_u.id if first_u else 1
+
+    sessions = get_effective_sessions_in_range(db, effective_uid, target_date, target_date)
+
     formatted_sessions = []
     total_minutes = 0
-    
+
     for s in sessions:
-        group_name = s.group.name if s.group else "Sans groupe"
-        level = s.group.level if s.group and s.group.level else "---"
-        student_count = len([st for st in s.group.students if st.is_active]) if s.group else 0
-        location = s.location or "Salle 1"
-        topic = s.topic or None
-        
-        start_str = s.start_time or "00:00"
-        end_str = s.end_time or "00:00"
-        
+        if s.get("status") == "cancelled":
+            continue
+        group_name = s.get("group_name") or "Sans groupe"
+        level = s.get("level") or "---"
+        student_count = s.get("student_count", 0)
+        location = s.get("location") or "Salle 1"
+        topic = s.get("topic") or None
+
+        start_str = s.get("start_time") or "00:00"
+        end_str = s.get("end_time") or "00:00"
+
         try:
             sh, sm = map(int, start_str.split(":"))
             eh, em = map(int, end_str.split(":"))
@@ -58,7 +60,7 @@ def build_schedule_data_for_date(db: Session, target_date: datetime.date, user_i
                 total_minutes += diff
         except Exception:
             total_minutes += 90
-        
+
         formatted_sessions.append({
             "start_time": start_str,
             "end_time": end_str,

@@ -26,8 +26,8 @@ if CURRENT_DIR not in sys.path:
 
 from app.models import (
     Base, User, NotificationSetting, Group, Student, StudentNote,
-    Session as DBSession, Attendance, Payment, MonthlyReport,
-    NotificationLog, HandwritingProfile, CorrectionProject
+    RecurringSchedule, Session as DBSession, Attendance, Payment, MonthlyReport,
+    NotificationLog
 )
 
 def migrate(sqlite_path: str, pg_url: str):
@@ -268,59 +268,28 @@ def migrate(sqlite_path: str, pg_url: str):
         pg_db.commit()
         print(f"   ✅ {len(logs)} log(s) transféré(s)")
 
-        print("📦 11/12 Migration des Profils d'Écriture Manuscrite...")
-        profiles = sqlite_db.query(HandwritingProfile).all()
-        for hp in profiles:
-            existing = pg_db.query(HandwritingProfile).filter(HandwritingProfile.id == hp.id).first()
+        print("📦 11/11 Migration des Règles de Récurrence...")
+        rules = sqlite_db.query(RecurringSchedule).all()
+        for r in rules:
+            existing = pg_db.query(RecurringSchedule).filter(RecurringSchedule.id == r.id).first()
             if not existing:
-                pg_db.add(HandwritingProfile(
-                    id=hp.id,
-                    user_id=hp.user_id or 1,
-                    name=hp.name,
-                    base_font=hp.base_font,
-                    slant_angle=hp.slant_angle,
-                    stroke_width=hp.stroke_width,
-                    jitter_intensity=hp.jitter_intensity,
-                    baseline_variance=hp.baseline_variance,
-                    letter_spacing=hp.letter_spacing,
-                    sample_images=hp.sample_images,
-                    created_at=hp.created_at
+                pg_db.add(RecurringSchedule(
+                    id=r.id,
+                    user_id=r.user_id or 1,
+                    group_id=r.group_id,
+                    day_of_week=r.day_of_week,
+                    start_time=r.start_time,
+                    end_time=r.end_time,
+                    location=r.location,
+                    topic=r.topic,
+                    start_date=r.start_date,
+                    end_date=r.end_date,
+                    is_active=r.is_active,
+                    created_at=r.created_at,
+                    updated_at=r.updated_at
                 ))
         pg_db.commit()
-        print(f"   ✅ {len(profiles)} profil(s) manuscrit(s) transféré(s)")
-
-        print("📦 12/12 Migration des Projets de Correction...")
-        corrections = sqlite_db.query(CorrectionProject).all()
-        for cp in corrections:
-            existing = pg_db.query(CorrectionProject).filter(CorrectionProject.id == cp.id).first()
-            if not existing:
-                pg_db.add(CorrectionProject(
-                    id=cp.id,
-                    user_id=cp.user_id or 1,
-                    title=cp.title,
-                    subject=cp.subject,
-                    level=cp.level,
-                    chapter=cp.chapter,
-                    teacher_name=cp.teacher_name,
-                    school_name=cp.school_name,
-                    exam_date=cp.exam_date,
-                    detail_level=cp.detail_level,
-                    language=cp.language,
-                    handwriting_style=cp.handwriting_style,
-                    paper_style=cp.paper_style,
-                    color_primary=cp.color_primary,
-                    color_correction=cp.color_correction,
-                    color_secondary=cp.color_secondary,
-                    color_header=cp.color_header,
-                    custom_font_settings=cp.custom_font_settings,
-                    source_files=cp.source_files,
-                    structured_data=cp.structured_data,
-                    status=cp.status,
-                    created_at=cp.created_at,
-                    updated_at=cp.updated_at
-                ))
-        pg_db.commit()
-        print(f"   ✅ {len(corrections)} projet(s) de correction transféré(s)")
+        print(f"   ✅ {len(rules)} règle(s) récurrente(s) transférée(s)")
 
         # Update PostgreSQL sequence counters
         print("-" * 65)
@@ -331,13 +300,12 @@ def migrate(sqlite_path: str, pg_url: str):
             ("groups", "id"),
             ("students", "id"),
             ("student_notes", "id"),
+            ("recurring_schedules", "id"),
             ("sessions", "id"),
-            ("attendances", "id"),
+            ("attendance", "id"),
             ("payments", "id"),
             ("monthly_reports", "id"),
-            ("notification_logs", "id"),
-            ("handwriting_profiles", "id"),
-            ("correction_projects", "id")
+            ("notification_logs", "id")
         ]
         with pg_engine.connect() as conn:
             for tbl, pk in tables:
